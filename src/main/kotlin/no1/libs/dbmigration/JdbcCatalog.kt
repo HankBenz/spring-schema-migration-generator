@@ -19,7 +19,7 @@ internal fun readCatalog(connection: Connection, historyTable: String, defaultSc
 				val table = rows.getString("TABLE_NAME")?.lowercase() ?: continue
 				// Flyway's history table is not part of the entity model.
 				if (table == historyTable.lowercase()) continue
-				tables += readTable(meta, scope, table, checks, uniques)
+				tables += readTable(connection, meta, scope, table, checks, uniques)
 			}
 		}
 	}
@@ -252,6 +252,7 @@ private fun readInformationSchemaChecks(connection: Connection): Map<Triple<Stri
 }
 
 private fun readTable(
+	connection: Connection,
 	meta: DatabaseMetaData,
 	scope: Scope,
 	table: String,
@@ -259,6 +260,7 @@ private fun readTable(
 	uniques: Map<Pair<String, String>, List<KeyModel>>?,
 ): TableModel {
 	val schema = scope.label
+	val generatedColumns = readGeneratedColumns(connection, schema, table)
 	val columns = mutableListOf<ColumnModel>()
 	meta.getColumns(scope.catalog, scope.schema, table, "%").use { rows ->
 		val ordered = mutableListOf<Pair<Int, ColumnModel>>()
@@ -266,11 +268,16 @@ private fun readTable(
 			val position = rows.getInt("ORDINAL_POSITION")
 			val typeName = rows.getString("TYPE_NAME") ?: "varchar"
 			val size = rows.getInt("COLUMN_SIZE")
+			val name = rows.getString("COLUMN_NAME")?.lowercase() ?: continue
+			val generated = name in generatedColumns ||
+				rows.text("IS_GENERATEDCOLUMN")?.equals("YES", ignoreCase = true) == true
 			ordered += position to ColumnModel(
-				name = rows.getString("COLUMN_NAME")?.lowercase() ?: continue,
+				name = name,
 				sqlType = columnType(typeName, size),
 				nullable = rows.getString("IS_NULLABLE").equals("YES", ignoreCase = true),
-				defaultSql = rows.getString("COLUMN_DEF"),
+				// Generation expressions are not column defaults. Treat generated columns as plain.
+				defaultSql = if (generated) null else rows.getString("COLUMN_DEF"),
+				generated = generated,
 			)
 		}
 		columns += ordered.sortedBy { it.first }.map { it.second }
@@ -387,6 +394,31 @@ private class IndexBuilder(
 	var expression: Boolean = false,
 	val columns: MutableList<Pair<Int, String>> = mutableListOf(),
 )
+
+private fun readGeneratedColumns(connection: Connection, schema: String, table: String): Set<String> {
+	val generated = linkedSetOf<String>()
+	try {
+		connection.prepareStatement(
+			"""
+			select column_name
+			from information_schema.columns
+			where table_schema = ? and table_name = ? and is_generated = 'ALWAYS'
+			""".trimIndent(),
+		).use { statement ->
+			statement.setString(1, schema)
+			statement.setString(2, table)
+			statement.executeQuery().use { rows ->
+				while (rows.next()) {
+					val name = rows.getString(1)?.lowercase() ?: continue
+					generated += name
+				}
+			}
+		}
+	} catch (failure: SQLException) {
+		log.debug("information_schema generated columns are not available: {}", failure.message)
+	}
+	return generated
+}
 
 private fun ResultSet.text(column: String): String? = try {
 	getString(column)

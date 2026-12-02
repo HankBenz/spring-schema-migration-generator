@@ -32,6 +32,7 @@ data class ColumnModel(
 	val sqlType: String,
 	val nullable: Boolean,
 	val defaultSql: String? = null,
+	val generated: Boolean = false,
 )
 
 data class KeyModel(val name: String, val columns: List<String>)
@@ -155,7 +156,9 @@ private fun alterColumns(required: TableModel, actual: TableModel, rules: SqlRul
 		if (canonicalType(current.sqlType) != canonicalType(column.sqlType)) {
 			statements += "alter table $tableName alter column $columnName set data type ${column.sqlType};"
 		}
-		if (canonicalDefault(current.defaultSql) != canonicalDefault(column.defaultSql)) {
+		// Generated columns are not ordinary defaults. PostgreSQL rejects DROP/SET DEFAULT on them,
+		// so once a column is generated in the live catalog it is compared as a plain column.
+		if (!current.generated && canonicalDefault(current.defaultSql) != canonicalDefault(column.defaultSql)) {
 			statements += if (column.defaultSql == null) {
 				"alter table $tableName alter column $columnName drop default;"
 			} else {
@@ -353,7 +356,10 @@ private fun qualify(schema: String, name: String, rules: SqlRules): String =
 	"${quoteIdentifier(schema, rules)}.${quoteIdentifier(name, rules)}"
 
 fun migrationFileName(version: Int, stamp: String, branch: String): String {
-	val suffix = branch.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_')
-	check(suffix.isNotEmpty()) { "Schema migration cannot use git branch [$branch] as a migration suffix" }
+	// Keep letters, digits, `_`, and `-`. Other characters become `_`, then
+	// leading/trailing `_` are trimmed. A branch such as `_` or `///` would
+	// otherwise leave an empty suffix and break startup while publishing.
+	val sanitized = branch.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_')
+	val suffix = sanitized.ifEmpty { "branch" }
 	return "V${version.toString().padStart(5, '0')}__${stamp}_$suffix.sql"
 }

@@ -10,7 +10,7 @@ The generated file is named:
 V00012__261119_1044_my_branch.sql
 ```
 
-`V` plus the next number, then the local date and time (`yyMMdd_HHmm`), then the current git branch. `/` and other characters outside letters, digits, `_`, and `-` become `_`.
+`V` plus the next number, then the local date and time (`yyMMdd_HHmm`), then the current git branch. `/` and other characters outside letters, digits, `_`, and `-` become `_`. Leading and trailing `_` are trimmed. If that leaves nothing (for example a branch named `_`), the suffix falls back to `branch`.
 
 `flyway_schema_history` is kept. So are the default schema, `public`, `dbo`, and system schemas such as `information_schema`, `pg_catalog`, and `sys`.
 
