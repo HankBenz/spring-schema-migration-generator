@@ -1,4 +1,4 @@
-package no1.libs.dbmigration
+package hankbenz.dbmigration
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

@@ -1,4 +1,4 @@
-package no1.libs.dbmigration
+package hankbenz.dbmigration
 
 import org.hibernate.boot.Metadata
 import org.hibernate.boot.model.naming.Identifier

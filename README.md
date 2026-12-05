@@ -89,6 +89,7 @@ Use the second pair in production so a deployed process does not write a migrati
 | `db.migration.migration-directory` | `src/main/resources/db/migration` | Where the next `V*.sql` file is written |
 | `db.migration.history-table` | `flyway_schema_history` | Table left untouched |
 | `db.migration.sequence-starts.<name>` | empty | `START WITH` for a sequence created because an entity default references it |
+| `db.migration.owner-role` | empty | Role Flyway assumes before migrate, so new objects receive that role's default privileges |
 
 Example for a shared id sequence:
 

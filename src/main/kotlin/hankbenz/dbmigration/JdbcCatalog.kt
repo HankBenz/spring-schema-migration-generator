@@ -1,4 +1,4 @@
-package no1.libs.dbmigration
+package hankbenz.dbmigration
 
 import org.slf4j.LoggerFactory
 import java.sql.Connection

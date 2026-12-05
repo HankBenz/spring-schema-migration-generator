@@ -1,4 +1,7 @@
-package no1.libs.dbmigration
+package hankbenz.dbmigration
+
+import kotlin.collections.iterator
+import kotlin.text.iterator
 
 data class SqlRules(
 	val identifierQuote: String = "\"",

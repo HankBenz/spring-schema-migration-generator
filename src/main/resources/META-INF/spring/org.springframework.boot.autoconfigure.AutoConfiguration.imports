@@ -1,1 +1,2 @@
-no1.libs.dbmigration.SchemaMigrationAutoConfiguration
+hankbenz.dbmigration.SchemaMigrationAutoConfiguration
+hankbenz.dbmigration.SchemaMigrationFlywayAutoConfiguration

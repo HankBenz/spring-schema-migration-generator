@@ -1,4 +1,4 @@
-package no1.libs.dbmigration
+package hankbenz.dbmigration
 
 import jakarta.persistence.Entity
 import org.hibernate.boot.MetadataSources
@@ -24,6 +24,7 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
 import org.springframework.core.env.Environment
 import org.springframework.core.type.filter.AnnotationTypeFilter
 import java.io.File
+import java.io.IOException
 import java.sql.Connection
 import java.sql.DriverManager
 import java.time.LocalDateTime
@@ -37,6 +38,9 @@ class SchemaMigrationProperties {
 	var migrationDirectory: String = "src/main/resources/db/migration"
 	var historyTable: String = "flyway_schema_history"
 	var sequenceStarts: Map<String, Long> = emptyMap()
+	// Flyway logs in as a member of this role. initSql switches to it before migrate,
+	// so created objects are owned by the role that holds the default privileges.
+	var ownerRole: String = ""
 }
 
 @AutoConfiguration
@@ -177,7 +181,7 @@ class SchemaMigrationCheck(
 			ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
 				.redirectError(ProcessBuilder.Redirect.DISCARD)
 				.start()
-		} catch (failure: java.io.IOException) {
+		} catch (failure: IOException) {
 			throw IllegalStateException("Schema migration could not read the current git branch", failure)
 		}
 		val branch = process.inputStream.bufferedReader().use { it.readText() }.trim()
