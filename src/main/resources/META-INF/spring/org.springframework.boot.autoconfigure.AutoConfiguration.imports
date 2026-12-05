@@ -1,0 +1,2 @@
+hankbenz.dbmigration.SchemaMigrationAutoConfiguration
+hankbenz.dbmigration.SchemaMigrationFlywayAutoConfiguration
